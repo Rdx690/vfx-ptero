@@ -1,0 +1,145 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-15T07:13:27+00:00",
+    "name": "Discord Bot - Node.js (VFX)",
+    "author": "parker@parkervcp.com",
+    "description": "Discord.js / any Node.js bot. Put your bot token in BOT_TOKEN (available as process.env.BOT_TOKEN).",
+    "features": null,
+    "docker_images": {
+        "Nodejs 25": "ghcr.io/ptero-eggs/yolks:nodejs_25",
+        "Nodejs 24": "ghcr.io/ptero-eggs/yolks:nodejs_24",
+        "Nodejs 22": "ghcr.io/ptero-eggs/yolks:nodejs_22",
+        "Nodejs 20": "ghcr.io/ptero-eggs/yolks:nodejs_20"
+    },
+    "file_denylist": [],
+    "startup": "printf \"\\\\033[38;5;135m\u2566  \u2566\u2554\u2550\u2557\u2550\u2557 \u2566  \u2554\u2550\u2557\u2554\u2550\u2557\u2554\u2557\u2554\u2554\u2550\u2557\u2566  \\\\n\\\\033[38;5;171m\u255a\u2557\u2554\u255d\u2560\u2563 \u2554\u2569\u2566\u255d  \u2560\u2550\u255d\u2560\u2550\u2563\u2551\u2551\u2551\u2551\u2563 \u2551  \\\\n\\\\033[38;5;213m \u255a\u255d \u255a  \u2569 \u255a\u2550  \u2569  \u2569 \u2569\u255d\u255a\u255d\u255a\u2550\u255d\u2569\u2550\u255d\\\\033[0m\\\\n\\\\033[38;5;141m by SOURAJITVFX \u2022 VFX STUDIO\\\\033[0m\\\\n\"; echo \"[VFX PANEL] Starting Node.js application...\"; if [[ -d .git ]] && [[ \"{{AUTO_UPDATE}}\" == \"1\" ]]; then git pull; fi; if [[ ! -z \"${NODE_PACKAGES}\" ]]; then /usr/local/bin/npm install --no-audit --no-fund ${NODE_PACKAGES}; fi; if [[ ! -z \"${UNNODE_PACKAGES}\" ]]; then /usr/local/bin/npm uninstall --no-audit --no-fund ${UNNODE_PACKAGES}; fi; if [ -f /home/container/package.json ]; then (/usr/local/bin/npm install --no-audit --no-fund || /usr/local/bin/npm install --no-audit --no-fund --legacy-peer-deps); fi; if [[ ! -f \"/home/container/${MAIN_FILE}\" ]]; then echo \"[VFX PANEL] ERROR: ${MAIN_FILE} was not found in /home/container. Upload your files or fix the Main file variable.\"; exit 1; fi; if [[ \"${MAIN_FILE}\" == *.ts ]]; then /usr/local/bin/npx --yes tsx ${NODE_ARGS} \"/home/container/${MAIN_FILE}\"; else /usr/local/bin/node ${NODE_ARGS} \"/home/container/${MAIN_FILE}\"; fi",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": [\n        \"[VFX PANEL] Starting Node.js application\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# Node.js App Installation Script (VFX PANEL)\n#\n# Server Files: /mnt/server\napt update\napt install -y git curl jq file unzip make gcc g++ python3 python3-dev python3-pip libtool\n\nmkdir -p /mnt/server\ncd /mnt/server\n\nif [ \"${USER_UPLOAD}\" == \"true\" ] || [ \"${USER_UPLOAD}\" == \"1\" ]; then\n    echo -e \"assuming user knows what they are doing have a good day.\"\n    exit 0\nfi\n\n## nothing to clone? user will upload files manually (SFTP / File Manager)\nif [ -z \"${GIT_ADDRESS}\" ]; then\n    echo -e \"No Git repository set - skipping clone. Upload your files with the File Manager or SFTP.\"\n    GIT_ADDRESS=\"\"\nfi\n\nif [ -n \"${GIT_ADDRESS}\" ]; then\n    ## add git ending if it's not on the address\n    if [[ ${GIT_ADDRESS} != *.git ]]; then\n        GIT_ADDRESS=${GIT_ADDRESS}.git\n    fi\n\n    if [ -z \"${USERNAME}\" ] && [ -z \"${ACCESS_TOKEN}\" ]; then\n        echo -e \"using anon api call\"\n    else\n        GIT_ADDRESS=\"https://${USERNAME}:${ACCESS_TOKEN}@$(echo -e ${GIT_ADDRESS} | cut -d/ -f3-)\"\n    fi\n\n    if [ \"$(ls -A /mnt/server)\" ]; then\n        echo -e \"/mnt/server directory is not empty.\"\n        if [ -d .git ]; then\n            echo -e \".git directory exists\"\n            if [ -f .git/config ]; then\n                echo -e \"loading info from git config\"\n                ORIGIN=$(git config --get remote.origin.url)\n            else\n                echo -e \"files found with no git config\"\n                echo -e \"closing out without touching things to not break anything\"\n                exit 10\n            fi\n        fi\n\n        if [ \"${ORIGIN}\" == \"${GIT_ADDRESS}\" ]; then\n            echo \"pulling latest from github\"\n            git pull\n        fi\n    else\n        echo -e \"/mnt/server is empty.\\ncloning files into repo\"\n        if [ -z \"${BRANCH}\" ]; then\n            echo -e \"cloning default branch\"\n            git clone ${GIT_ADDRESS} .\n        else\n            echo -e \"cloning ${BRANCH}\"\n            git clone --single-branch --branch ${BRANCH} ${GIT_ADDRESS} .\n        fi\n    fi\nfi\n\necho \"Installing nodejs packages\"\nif [[ ! -z ${NODE_PACKAGES} ]]; then\n    npm install --no-audit --no-fund ${NODE_PACKAGES}\nfi\n\nif [ -f /mnt/server/package.json ]; then\n    npm install --no-audit --no-fund || npm install --no-audit --no-fund --legacy-peer-deps\nfi\n\necho -e \"install complete\"\nexit 0\n",
+            "container": "node:22-bookworm-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Git Repo Address",
+            "description": "Git repo to clone (optional). Leave empty to upload files yourself.\r\n\r\nI.E. https://github.com/owner/repo_name",
+            "env_variable": "GIT_ADDRESS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Install Branch",
+            "description": "The branch to install.",
+            "env_variable": "BRANCH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "User Uploaded Files",
+            "description": "Skip all the install stuff if you are letting a user upload files.\r\n\r\n0 = false (default)\r\n1 = true",
+            "env_variable": "USER_UPLOAD",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto Update",
+            "description": "Pull the latest files on startup when using a GitHub repo.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Additional Node packages",
+            "description": "Install additional node packages.\r\n\r\nUse spaces to separate.",
+            "env_variable": "NODE_PACKAGES",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Username",
+            "description": "Username to auth with git.",
+            "env_variable": "USERNAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Access Token",
+            "description": "Password to use with git.\r\n\r\nIt's best practice to use a Personal Access Token.\r\nhttps://github.com/settings/tokens\r\nhttps://gitlab.com/-/profile/personal_access_tokens",
+            "env_variable": "ACCESS_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Uninstall Node packages",
+            "description": "Uninstall node packages.\r\n\r\nUse spaces to separate.",
+            "env_variable": "UNNODE_PACKAGES",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Main file",
+            "description": "The file that starts the app, relative to the server root (for example index.js, src/app.js or src/index.ts).\r\nCan be .js, .mjs, .cjs or .ts",
+            "env_variable": "MAIN_FILE",
+            "default_value": "bot.js",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Additional Arguments.",
+            "description": "Extra arguments passed to node/tsx BEFORE the main file (for example --max-old-space-size=512).",
+            "env_variable": "NODE_ARGS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot token",
+            "description": "Discord bot token, exposed as BOT_TOKEN.",
+            "env_variable": "BOT_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:256",
+            "field_type": "text"
+        }
+    ]
+}

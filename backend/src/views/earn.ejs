@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="<%= csrfToken %>">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05010d">
+<title><%= siteName %> — Earn &amp; Servers</title>
+<link rel="icon" type="image/png" href="/favicons/favicon-32x32.png">
+<link rel="stylesheet" href="/assets/vfx/auth.css">
+<link rel="stylesheet" href="/assets/vfx/earn.css">
+</head>
+<body>
+<div class="vfx-bg"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<div class="wrap">
+  <header class="top glass">
+    <a class="brandline" href="/earn"><img src="/assets/vfx/logo-256.png" alt="" width="40" height="40"><b><%= siteName %></b></a>
+    <div class="topright">
+      <div class="coinpill" title="Your balance"><span class="coin">●</span><b id="coins"><%= wallet.coins %></b></div>
+      <a class="chip" href="/">Open Panel</a>
+      <% if (user.root_admin) { %><a class="chip" href="/admin/vfx">Admin</a><% } %>
+    </div>
+  </header>
+
+  <section class="hello">
+    <h2>Hi, <%= user.name_first %> 👋</h2>
+    <p>Collect coins every day, invite friends, and spend them on your own Node.js / Python servers.</p>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <section class="grid stats">
+    <div class="glass stat"><span>Balance</span><b id="coins2"><%= wallet.coins %></b></div>
+    <div class="glass stat"><span>Total earned</span><b><%= wallet.total_earned %></b></div>
+    <div class="glass stat"><span>Daily streak</span><b id="streak"><%= wallet.streak %>🔥</b></div>
+    <div class="glass stat"><span>Friends invited</span><b><%= wallet.referral_count %></b></div>
+  </section>
+
+  <section class="grid two">
+    <article class="glass card2">
+      <h3>🎁 Daily reward</h3>
+      <p class="muted">+<%= eco.daily %> coins, +<%= eco.streak %> more for each streak day (up to 6 extra days).</p>
+      <button id="btnDaily" class="btn" <%= claimedToday ? 'disabled' : '' %>><span class="spin"></span><span id="dailyLabel"><%= claimedToday ? 'Claimed today ✓' : 'Claim daily coins' %></span></button>
+    </article>
+
+    <article class="glass card2">
+      <h3>👥 Refer &amp; earn</h3>
+      <p class="muted">You get <b><%= eco.refReferrer %></b> coins for every friend, they get <b><%= eco.refNew %></b>.</p>
+      <div class="copybox"><input id="refLink" readonly value="<%= referralLink %>"><button id="btnCopy" class="mini">Copy</button></div>
+      <p class="muted small">Your code: <b><%= wallet.referral_code %></b></p>
+    </article>
+
+    <% if (eco.waUrl) { %>
+    <article class="glass card2">
+      <h3>💬 Follow our WhatsApp channel</h3>
+      <p class="muted">Follow the channel and earn <b><%= eco.waReward %></b> coins (one time).</p>
+      <% if (wallet.whatsapp_claimed) { %>
+        <button class="btn" disabled>Reward claimed ✓</button>
+      <% } else { %>
+        <div class="row2">
+          <a id="btnWaOpen" class="btn alt" href="<%= eco.waUrl %>" target="_blank" rel="noopener">Open channel</a>
+          <button id="btnWaClaim" class="btn" data-wait="<%= waSeconds %>"><span class="spin"></span><span id="waLabel">Claim</span></button>
+        </div>
+      <% } %>
+    </article>
+    <% } %>
+  </section>
+
+  <% if (eco.enabled) { %>
+  <section class="glass card2 big">
+    <h3>🚀 Create a server</h3>
+    <p class="muted">Pick a plan, choose your runtime and deploy instantly. Limit: <%= eco.maxServers %> servers per user.</p>
+    <div class="plans" id="plans">
+      <% eco.plans.forEach(function(p, i){ %>
+      <label class="plan">
+        <input type="radio" name="plan" value="<%= p.id %>" <%= i === 0 ? 'checked' : '' %>>
+        <div class="planbox">
+          <b><%= p.name %></b>
+          <span><%= p.memory %> MB RAM</span><span><%= p.disk %> MB disk</span><span><%= p.cpu ? p.cpu + '% CPU' : 'Unlimited CPU' %></span>
+          <em><span class="coin">●</span> <%= p.cost %></em>
+        </div>
+      </label>
+      <% }) %>
+    </div>
+    <div class="row2">
+      <input id="srvName" class="plain" maxlength="40" placeholder="Server name">
+      <select id="srvEgg" class="plain">
+        <% eggs.forEach(function(e){ %><option value="<%= e.id %>"><%= e.name %></option><% }) %>
+      </select>
+    </div>
+    <button id="btnCreate" class="btn"><span class="spin"></span><span>Create server</span></button>
+  </section>
+  <% } %>
+
+  <section class="grid two">
+    <article class="glass card2">
+      <h3>🖥️ My servers</h3>
+      <% if (!servers.length) { %><p class="muted">No servers yet.</p><% } %>
+      <% servers.forEach(function(s){ %>
+        <a class="srv" href="/server/<%= s.uuidShort %>"><b><%= s.name %></b><span><%= s.memory %> MB • <%= s.status || 'ready' %></span></a>
+      <% }) %>
+    </article>
+    <article class="glass card2">
+      <h3>🧾 Recent activity</h3>
+      <% if (!tx.length) { %><p class="muted">Nothing yet.</p><% } %>
+      <% tx.forEach(function(t){ %>
+        <div class="tx"><span><%= t.reason %></span><b class="<%= t.amount >= 0 ? 'pos' : 'neg' %>"><%= t.amount >= 0 ? '+' : '' %><%= t.amount %></b></div>
+      <% }) %>
+    </article>
+  </section>
+
+  <footer class="foot">&copy; <%= new Date().getFullYear() %> <b>VFX STUDIO</b> &bull; Owner <b>SOURAJITVFX</b></footer>
+</div>
+<script src="/assets/vfx/earn.js" defer></script>
+</body>
+</html>

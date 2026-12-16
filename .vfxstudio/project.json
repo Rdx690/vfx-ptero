@@ -1,0 +1,20 @@
+{
+  "studio": "VFX STUDIO",
+  "year": 2026,
+  "project": "VFX PANEL — Pterodactyl-compatible Node.js + Python panel",
+  "creator": {
+    "name": "SOURAJITVFX"
+  },
+  "upstream": {
+    "name": "Pterodactyl Panel",
+    "version": "1.15.2",
+    "website": "https://pterodactyl.io",
+    "repository": "https://github.com/pterodactyl/panel"
+  },
+  "edition": {
+    "runtime": "Node.js + TypeScript + Python",
+    "mode": "single-node",
+    "targets": ["non-systemd Linux", "Docker / container VPS", "lightweight specs"]
+  },
+  "license": "MIT"
+}

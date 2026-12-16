@@ -1,0 +1,41 @@
+<%- include('auth/_top', { pageTitle: 'First-run setup' }) %>
+        <div class="alert show info"><strong>First-run setup.</strong> No accounts exist yet. Create the root administrator for your panel.</div>
+
+        <% if (error) { %><div class="alert show err" role="alert"><%= error %></div><% } %>
+
+        <form method="POST" action="/auth/setup" autocomplete="on">
+            <input type="hidden" name="_token" value="<%= csrfToken %>">
+            <div class="field">
+                <label for="email">Admin email</label>
+                <div class="input"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                <input id="email" name="email" type="email" required maxlength="191" value="<%= form.email || '' %>" placeholder="admin@example.com" autofocus></div>
+            </div>
+            <div class="field">
+                <label for="username">Username</label>
+                <div class="input"><svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input id="username" name="username" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" value="<%= form.username || '' %>" placeholder="admin"></div>
+                <div class="hint">3–32 characters: letters, numbers, dots, underscores or hyphens.</div>
+            </div>
+            <div class="row2">
+                <div class="field"><label for="name_first">First name</label>
+                    <div class="input"><svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <input id="name_first" name="name_first" type="text" maxlength="64" value="<%= form.name_first || 'System' %>"></div></div>
+                <div class="field"><label for="name_last">Last name</label>
+                    <div class="input"><svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <input id="name_last" name="name_last" type="text" maxlength="64" value="<%= form.name_last || 'Admin' %>"></div></div>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <input id="password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Minimum 8 characters">
+                <button class="toggle-pw" type="button" aria-label="Show or hide password"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+                <div id="meter" class="meter"><i></i></div><div id="pwhint" class="hint">Use 8+ characters with letters and numbers.</div>
+            </div>
+            <div class="field">
+                <label for="password_confirmation">Confirm password</label>
+                <div class="input"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+                <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Repeat password"></div>
+            </div>
+            <button class="btn" type="submit"><span>Create administrator</span></button>
+        </form>
+<%- include('auth/_bottom') %>

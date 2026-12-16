@@ -1,0 +1,95 @@
+<%- include('partials/header', { title: 'VFX Settings', activeNav: 'vfx', contentHeader: '<h1>VFX Settings<small>Coins, referral, Google login, SMTP &amp; updates.</small></h1><ol class="breadcrumb"><li><a href="/admin">Admin</a></li><li class="active">VFX Settings</li></ol>' }) %>
+
+<div class="row">
+  <div class="col-xs-12">
+    <div class="box box-<%= updateAvailable ? 'warning' : 'success' %>">
+      <div class="box-header with-border"><h3 class="box-title">Updates</h3></div>
+      <div class="box-body">
+        Installed: <strong><%= appVersion %></strong> &nbsp;|&nbsp;
+        Latest: <strong><%= latest ? latest.version : 'could not reach GitHub' %></strong>
+        <% if (updateAvailable) { %>
+          <p style="margin-top:8px"><span class="label label-warning">Update available</span> <%= latest.changelog %></p>
+          <p class="text-muted">Run on your server: <code>cd &lt;panel folder&gt; &amp;&amp; bash update.sh</code></p>
+        <% } else if (latest) { %><span class="label label-success">Up to date</span><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form action="/admin/vfx" method="POST">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="row">
+  <div class="col-md-6">
+    <div class="box box-primary">
+      <div class="box-header with-border"><h3 class="box-title">Coins &amp; Rewards</h3></div>
+      <div class="box-body">
+        <div class="form-group"><label>Coin economy</label>
+          <select name="eco_enabled" class="form-control"><option value="1" <%= s[K.enabled] !== '0' ? 'selected' : '' %>>Enabled (users can create servers with coins)</option><option value="0" <%= s[K.enabled] === '0' ? 'selected' : '' %>>Disabled</option></select></div>
+        <div class="row">
+          <div class="form-group col-xs-6"><label>Sign-up bonus</label><input class="form-control" name="signup" value="<%= s[K.signup] %>"></div>
+          <div class="form-group col-xs-6"><label>Daily reward</label><input class="form-control" name="daily" value="<%= s[K.daily] %>"></div>
+          <div class="form-group col-xs-6"><label>Extra per streak day (max 6)</label><input class="form-control" name="streak" value="<%= s[K.streak] %>"></div>
+          <div class="form-group col-xs-6"><label>Max servers per user</label><input class="form-control" name="max_servers" value="<%= s[K.maxServers] %>"></div>
+          <div class="form-group col-xs-6"><label>Referral reward (referrer)</label><input class="form-control" name="ref_referrer" value="<%= s[K.refReferrer] %>"></div>
+          <div class="form-group col-xs-6"><label>Referral bonus (new user)</label><input class="form-control" name="ref_new" value="<%= s[K.refNew] %>"></div>
+        </div>
+      </div>
+    </div>
+    <div class="box box-primary">
+      <div class="box-header with-border"><h3 class="box-title">WhatsApp channel task</h3></div>
+      <div class="box-body">
+        <div class="form-group"><label>Channel link (leave empty to hide the task)</label><input class="form-control" name="wa_url" placeholder="https://whatsapp.com/channel/..." value="<%= s[K.waUrl] %>"></div>
+        <div class="form-group"><label>Reward coins</label><input class="form-control" name="wa_reward" value="<%= s[K.waReward] %>"></div>
+        <p class="text-muted"><small>WhatsApp cannot confirm a follow, so users must open the link and wait 20 seconds before claiming (one time per account).</small></p>
+      </div>
+    </div>
+    <div class="box box-primary">
+      <div class="box-header with-border"><h3 class="box-title">Server plans (coins)</h3></div>
+      <div class="box-body">
+        <textarea name="plans" class="form-control" rows="11" style="font-family:monospace"><%= plansJson %></textarea>
+        <p class="text-muted"><small>JSON list: id, name, memory (MB), disk (MB), cpu (%), cost (coins).</small></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="box box-danger">
+      <div class="box-header with-border"><h3 class="box-title">Google login</h3></div>
+      <div class="box-body">
+        <div class="form-group"><label>Status</label>
+          <select name="google_enabled" class="form-control"><option value="0" <%= s[K.googleEnabled] !== '1' ? 'selected' : '' %>>Disabled</option><option value="1" <%= s[K.googleEnabled] === '1' ? 'selected' : '' %>>Enabled</option></select></div>
+        <div class="form-group"><label>Client ID</label><input class="form-control" name="google_id" value="<%= s[K.googleId] %>"></div>
+        <div class="form-group"><label>Client secret</label><input class="form-control" type="password" name="google_secret" placeholder="<%= s[K.googleSecret] ? '•••••• (saved - leave blank to keep)' : '' %>" autocomplete="new-password"></div>
+        <p class="text-muted"><small>Google Cloud Console → Credentials → OAuth client (Web). Authorized redirect URI:<br><code><%= googleRedirect %></code><br>Set <code>APP_URL</code> in .env to your public https domain.</small></p>
+      </div>
+    </div>
+    <div class="box box-info">
+      <div class="box-header with-border"><h3 class="box-title">SMTP (email) <% if (mailReady) { %><span class="label label-success">configured</span><% } else { %><span class="label label-default">not set</span><% } %></h3></div>
+      <div class="box-body">
+        <div class="row">
+          <div class="form-group col-xs-8"><label>Host</label><input class="form-control" name="smtp_host" placeholder="smtp.gmail.com" value="<%= s[M.host] || '' %>"></div>
+          <div class="form-group col-xs-4"><label>Port</label><input class="form-control" name="smtp_port" value="<%= s[M.port] || '587' %>"></div>
+          <div class="form-group col-xs-12"><label>Encryption</label>
+            <select name="smtp_enc" class="form-control">
+              <% const enc = s[M.encryption] || 'tls'; %>
+              <option value="tls" <%= enc === 'tls' ? 'selected' : '' %>>STARTTLS (port 587)</option>
+              <option value="ssl" <%= enc === 'ssl' ? 'selected' : '' %>>SSL/TLS (port 465)</option>
+              <option value="none" <%= enc === 'none' ? 'selected' : '' %>>None</option>
+            </select></div>
+          <div class="form-group col-xs-6"><label>Username</label><input class="form-control" name="smtp_user" value="<%= s[M.username] || '' %>" autocomplete="off"></div>
+          <div class="form-group col-xs-6"><label>Password</label><input class="form-control" type="password" name="smtp_pass" placeholder="<%= s[M.password] ? '•••••• (saved - leave blank to keep)' : '' %>" autocomplete="new-password"></div>
+          <div class="form-group col-xs-6"><label>From address</label><input class="form-control" name="smtp_from" placeholder="no-reply@yourdomain.com" value="<%= s[M.fromAddress] || '' %>"></div>
+          <div class="form-group col-xs-6"><label>From name</label><input class="form-control" name="smtp_from_name" value="<%= s[M.fromName] || '' %>"></div>
+        </div>
+        <p class="text-muted"><small>Gmail: use an App Password. Save first, then press "Send test email".</small></p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row"><div class="col-xs-12">
+  <button type="submit" class="btn btn-primary">Save all</button>
+  <button type="submit" formaction="/admin/vfx/mail-test" formnovalidate class="btn btn-default">Send test email (to me)</button>
+</div></div>
+</form>
+
+<%- include('partials/footer') %>

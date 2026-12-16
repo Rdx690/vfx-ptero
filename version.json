@@ -1,0 +1,7 @@
+{
+  "name": "VFX PANEL",
+  "version": "1.16.0",
+  "released": "2026-12-16",
+  "repository": "https://github.com/Rdx690/vfx-ptero",
+  "changelog": "Coins & referral dashboard, Google login, SMTP, VFX banner, npm peer-dependency fix, tunnel & domain setup."
+}
