@@ -142,6 +142,38 @@ async function readHostNetworkBytesAsync(): Promise<{ rx: number; tx: number }> 
     }
 }
 
+export function createYarnCompatibilityShimSource(): string {
+    return `#!/usr/bin/env node
+const { spawnSync } = require('node:child_process');
+const args = process.argv.slice(2);
+const yarnOnlyFlags = ['--frozen-lockfile', '--immutable', '--non-interactive', '--pure-lockfile', '--ignore-engines'];
+const filtered = args.filter((arg) => !yarnOnlyFlags.includes(arg));
+let npmArgs;
+if (filtered.length === 0 || filtered[0] === 'install') npmArgs = ['install', ...filtered.slice(1)];
+else if (filtered[0] === 'add') npmArgs = ['install', '--save', ...filtered.slice(1)];
+else if (filtered[0] === 'remove' || filtered[0] === 'uninstall') npmArgs = ['uninstall', ...filtered.slice(1)];
+else if (filtered[0] === 'run') npmArgs = ['run', ...filtered.slice(1)];
+else if (filtered[0] === '--version' || filtered[0] === '-v') { console.log('1.22.22-compatible npm shim'); process.exit(0); }
+else if (['start', 'test', 'build', 'dev'].includes(filtered[0])) npmArgs = ['run', ...filtered];
+else npmArgs = filtered;
+const npmBinary = process.env.NPM_BINARY || 'npm';
+const runNpm = (commandArgs) => {
+  const result = spawnSync(npmBinary, commandArgs, { encoding: 'utf8', env: process.env, maxBuffer: 10 * 1024 * 1024 });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  return { result, output: (result.stdout || '') + '\\n' + (result.stderr || '') };
+};
+let outcome = runNpm(npmArgs);
+if (outcome.result.error) { console.error(outcome.result.error.message); process.exit(127); }
+if (outcome.result.status !== 0 && !npmArgs.includes('--legacy-peer-deps') && /ERESOLVE|unable to resolve dependency tree/i.test(outcome.output)) {
+  console.warn('Peer dependency conflict detected; retrying Yarn command with --legacy-peer-deps.');
+  outcome = runNpm([...npmArgs, '--legacy-peer-deps']);
+}
+if (outcome.result.error) { console.error(outcome.result.error.message); process.exit(127); }
+process.exit(outcome.result.status === null ? 1 : outcome.result.status);
+`;
+}
+
 class ServerProcessManager {
     private servers = new Map<string, ManagedServer>();
     private listeners = new Map<string, Set<WsListener>>();
@@ -406,23 +438,7 @@ class ServerProcessManager {
         const binDir = path.join(serverDir, '.panel-runtime', 'bin');
         fs.mkdirSync(binDir, { recursive: true });
         const yarnShim = path.join(binDir, 'yarn');
-        const source = `#!/usr/bin/env node
-const { spawnSync } = require('node:child_process');
-const args = process.argv.slice(2);
-const filtered = args.filter((arg) => !['--frozen-lockfile', '--immutable', '--non-interactive', '--pure-lockfile'].includes(arg));
-let npmArgs;
-if (filtered.length === 0 || filtered[0] === 'install') npmArgs = ['install', ...filtered.slice(1)];
-else if (filtered[0] === 'add') npmArgs = ['install', '--save', ...filtered.slice(1)];
-else if (filtered[0] === 'remove' || filtered[0] === 'uninstall') npmArgs = ['uninstall', ...filtered.slice(1)];
-else if (filtered[0] === 'run') npmArgs = ['run', ...filtered.slice(1)];
-else if (filtered[0] === '--version' || filtered[0] === '-v') { console.log('1.22.22-compatible npm shim'); process.exit(0); }
-else if (['start', 'test', 'build', 'dev'].includes(filtered[0])) npmArgs = ['run', ...filtered];
-else npmArgs = filtered;
-const result = spawnSync(process.env.NPM_BINARY || 'npm', npmArgs, { stdio: 'inherit', env: process.env });
-if (result.error) { console.error(result.error.message); process.exit(127); }
-process.exit(result.status === null ? 1 : result.status);
-`;
-        fs.writeFileSync(yarnShim, source, { mode: 0o755 });
+        fs.writeFileSync(yarnShim, createYarnCompatibilityShimSource(), { mode: 0o755 });
         fs.chmodSync(yarnShim, 0o755);
         this.appendLog(server.uuid, managed, 'Yarn compatibility shim ready in .panel-runtime/bin (npm-backed).', 'install output');
     }
