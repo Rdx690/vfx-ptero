@@ -1,0 +1,13 @@
+source: https://github.com/Rdx690/vfx-dom.git
+features:
+  - node lts
+nginx:
+  root: public_html/public
+  passenger:
+    enabled: "on"
+    app_root: public_html
+    app_start_command: env PORT=$PORT proxfix node --import tsx server.ts
+    env_var_list:
+      - NOHUP=1
+commands:
+  - bash vfx-setup.sh

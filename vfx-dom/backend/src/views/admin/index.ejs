@@ -1,0 +1,67 @@
+<%- include('partials/header', { title: 'Administration', activeNav: 'overview', contentHeader: '<h1>Administrative Overview<small>A quick glance at your system.</small></h1><ol class="breadcrumb"><li><a href="/admin">Admin</a></li><li class="active">Index</li></ol>' }) %>
+
+<div class="row">
+    <div class="col-xs-12">
+        <div class="box box-success">
+            <div class="box-header with-border">
+                <h3 class="box-title">System Information</h3>
+            </div>
+            <div class="box-body">
+                You are running Pterodactyl Panel version <code><%= appVersion %></code> (Node.js <%= nodeVersion %>, Database: <code><%= dbDriver %></code>, Single-Node Mode).
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 col-sm-6 col-xs-12">
+        <div class="info-box bg-aqua">
+            <span class="info-box-icon"><i class="fa fa-server"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Servers</span>
+                <span class="info-box-number"><%= stats.servers %></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 col-xs-12">
+        <div class="info-box bg-green">
+            <span class="info-box-icon"><i class="fa fa-users"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Users</span>
+                <span class="info-box-number"><%= stats.users %></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 col-xs-12">
+        <div class="info-box bg-yellow">
+            <span class="info-box-icon"><i class="fa fa-plug"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Allocations</span>
+                <span class="info-box-number"><%= stats.allocations %></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 col-xs-12">
+        <div class="info-box bg-red">
+            <span class="info-box-icon"><i class="fa fa-code"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">App Templates</span>
+                <span class="info-box-number"><%= genericEggCount %></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xs-12">
+        <div class="box box-primary">
+            <div class="box-header with-border"><h3 class="box-title">Generic Application Hosting</h3></div>
+            <div class="box-body">
+                <p>New servers use the generic <strong>Node.js</strong> and <strong>Python 3</strong> templates. Each starter binds to its assigned allocation and can be replaced with your application files.</p>
+                <a href="/admin/servers/new" class="btn btn-primary"><i class="fa fa-plus"></i> Create an application server</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
