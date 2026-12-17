@@ -1,4 +1,4 @@
-import { ChildProcess, spawn } from 'node:child_process';
+import { ChildProcess, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -771,27 +771,49 @@ class ServerProcessManager {
         await this.playBanner(server.uuid, managed, isGeneric ? (softwareType === 'nodejs' ? 'Node.js' : 'Python') : 'Java');
         if (managed.state !== 'starting') return; // stopped while the banner was playing
 
+        // PM2 can leave its daemon/process list behind after an attached startup exits.
+        // Give every server an isolated PM2 home and stop only that server's stale PM2 daemon
+        // before launching again. This avoids "Script already launched" on normal restarts.
+        const pm2Home = path.join(serverDir, '.panel-runtime', 'pm2');
+        const pm2Cli = path.join(serverDir, 'node_modules', '.bin', 'pm2');
+        const childEnv = {
+            ...envMap,
+            PM2_HOME: pm2Home,
+            PATH: [
+                path.join(serverDir, '.panel-runtime', 'bin'),
+                path.join(serverDir, 'node_modules', '.bin'),
+                process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+            ].join(path.delimiter),
+            HOME: serverDir,
+            TMPDIR: process.env.TMPDIR || os.tmpdir(),
+            USER: process.env.USER || 'ptero',
+            SERVER_PORT: String(server.primary_port || envMap.SERVER_PORT || envMap.PORT || 25565),
+            PORT: String(server.primary_port || envMap.PORT || envMap.SERVER_PORT || 25565),
+            SERVER_IP: String(server.primary_ip || envMap.SERVER_IP || '0.0.0.0'),
+            TERM: 'dumb',
+            LANG: process.env.LANG || 'C.UTF-8',
+            LC_ALL: process.env.LC_ALL || 'C.UTF-8',
+        };
+        if (isGeneric && softwareType === 'nodejs' && fs.existsSync(pm2Cli)) {
+            try {
+                fs.mkdirSync(pm2Home, { recursive: true });
+                spawnSync(process.execPath, [pm2Cli, 'kill'], {
+                    cwd: serverDir,
+                    env: childEnv,
+                    stdio: 'ignore',
+                    timeout: 10_000,
+                });
+                this.appendLog(server.uuid, managed, 'Checked and cleared this server’s stale PM2 daemon before launch.', 'daemon message');
+            } catch (err) {
+                this.appendLog(server.uuid, managed, `PM2 pre-launch cleanup warning: ${(err as Error).message}`, 'daemon message');
+            }
+        }
+
         const child = spawn(executable, launchArgs, {
             cwd: serverDir,
             detached: process.platform !== 'win32',
             stdio: ['pipe', 'pipe', 'pipe'],
-            env: {
-                ...envMap,
-                PATH: [
-                    path.join(serverDir, '.panel-runtime', 'bin'),
-                    path.join(serverDir, 'node_modules', '.bin'),
-                    process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
-                ].join(path.delimiter),
-                HOME: serverDir,
-                TMPDIR: process.env.TMPDIR || os.tmpdir(),
-                USER: process.env.USER || 'ptero',
-                SERVER_PORT: String(server.primary_port || envMap.SERVER_PORT || envMap.PORT || 25565),
-                PORT: String(server.primary_port || envMap.PORT || envMap.SERVER_PORT || 25565),
-                SERVER_IP: String(server.primary_ip || envMap.SERVER_IP || '0.0.0.0'),
-                TERM: 'dumb',
-                LANG: process.env.LANG || 'C.UTF-8',
-                LC_ALL: process.env.LC_ALL || 'C.UTF-8',
-            },
+            env: childEnv,
         });
 
         managed.process = child;
