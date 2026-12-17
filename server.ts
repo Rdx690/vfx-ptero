@@ -14,6 +14,7 @@ import { config } from './backend/src/config/index';
 import { db } from './backend/src/database/connection';
 import { runMigrations } from './backend/src/database/migrate';
 import { runSeeders } from './backend/src/database/seed';
+import { bootstrapAdminFromEnvironment } from './backend/src/services/adminBootstrap';
 import { attachSessionUser, csrfProtection } from './backend/src/middleware/auth';
 import { processManager } from './backend/src/processes/ServerProcessManager';
 import { startScheduler, stopScheduler } from './backend/src/scheduler/schedulerEngine';
@@ -28,6 +29,7 @@ async function bootstrap() {
     await db.init();
     await runMigrations();
     await runSeeders();
+    await bootstrapAdminFromEnvironment();
 
     const app = express();
     app.set('trust proxy', 1);

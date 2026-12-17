@@ -37,6 +37,10 @@ Open `http://localhost:3000`. On first run you are sent to **/auth/setup** to cr
 * `npm ERESOLVE` peer-dependency conflicts are retried automatically with `--legacy-peer-deps`.
 * One-command **Cloudflare tunnel** and **Nginx + SSL domain** scripts — see [docs/DOMAIN_SETUP.md](docs/DOMAIN_SETUP.md).
 
+## Railway deployment
+
+Deploy the repository root using the included Dockerfile. See [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md) for GitHub auto-deploy, persistent volume, first-admin environment variables, Gmail SMTP App Password setup, and the limits of running user servers on Railway.
+
 ## Login & registration
 
 | URL | Purpose |

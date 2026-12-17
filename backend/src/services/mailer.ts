@@ -15,9 +15,42 @@ export const MAIL_KEYS = {
 
 export interface MailResult { ok: boolean; error?: string }
 
+export interface MailConfig {
+    host: string;
+    port: number;
+    encryption: string;
+    username: string;
+    password: string;
+    fromAddress: string;
+    fromName: string;
+}
+
+export function resolveMailConfig(
+    settings: Record<string, string>,
+    env: NodeJS.ProcessEnv = process.env
+): MailConfig {
+    const choose = (envKey: string, settingKey: string, fallback = '') =>
+        String(env[envKey] || settings[settingKey] || fallback).trim();
+    const portText = choose('SMTP_PORT', MAIL_KEYS.port, '587');
+    const candidatePort = Number(portText);
+    const port = Number.isInteger(candidatePort) && candidatePort >= 1 && candidatePort <= 65535 ? candidatePort : 587;
+    const encryption = choose('SMTP_ENCRYPTION', MAIL_KEYS.encryption, port === 465 ? 'ssl' : 'tls').toLowerCase();
+    const username = choose('SMTP_USERNAME', MAIL_KEYS.username);
+
+    return {
+        host: choose('SMTP_HOST', MAIL_KEYS.host),
+        port,
+        encryption: ['tls', 'ssl', 'none'].includes(encryption) ? encryption : (port === 465 ? 'ssl' : 'tls'),
+        username,
+        password: choose('SMTP_PASSWORD', MAIL_KEYS.password),
+        fromAddress: choose('SMTP_FROM_ADDRESS', MAIL_KEYS.fromAddress, username || 'no-reply@localhost'),
+        fromName: choose('SMTP_FROM_NAME', MAIL_KEYS.fromName, config.appName),
+    };
+}
+
 export async function isMailConfigured(): Promise<boolean> {
     const s = await getSettings([MAIL_KEYS.host]);
-    return Boolean((s[MAIL_KEYS.host] || '').trim());
+    return Boolean(resolveMailConfig(s).host);
 }
 
 export function mailLayout(siteName: string, title: string, bodyHtml: string): string {
@@ -39,33 +72,26 @@ export function mailButton(url: string, label: string): string {
 
 export async function sendMail(to: string, subject: string, html: string, text?: string): Promise<MailResult> {
     const s = await getSettings(Object.values(MAIL_KEYS));
-    const host = (s[MAIL_KEYS.host] || '').trim();
-    if (!host) return { ok: false, error: 'SMTP host is not configured (Admin → VFX Settings → Mail).' };
-
-    const port = Number(s[MAIL_KEYS.port] || 587);
-    const enc = String(s[MAIL_KEYS.encryption] || (port === 465 ? 'ssl' : 'tls')).toLowerCase();
-    const user = (s[MAIL_KEYS.username] || '').trim();
-    const pass = s[MAIL_KEYS.password] || '';
-    const fromAddress = (s[MAIL_KEYS.fromAddress] || user || 'no-reply@localhost').trim();
-    const fromName = (s[MAIL_KEYS.fromName] || config.appName).trim();
+    const mail = resolveMailConfig(s);
+    if (!mail.host) return { ok: false, error: 'SMTP host is not configured (set SMTP_HOST or use Admin → VFX Settings → Mail).' };
 
     try {
         // Loaded lazily so the panel still boots if the dependency was not installed yet.
         const mod: any = await import('nodemailer');
         const nodemailer = mod.default || mod;
         const transporter = nodemailer.createTransport({
-            host,
-            port,
-            secure: enc === 'ssl',
-            requireTLS: enc === 'tls',
-            ignoreTLS: enc === 'none',
-            auth: user ? { user, pass } : undefined,
+            host: mail.host,
+            port: mail.port,
+            secure: mail.encryption === 'ssl',
+            requireTLS: mail.encryption === 'tls',
+            ignoreTLS: mail.encryption === 'none',
+            auth: mail.username ? { user: mail.username, pass: mail.password } : undefined,
             connectionTimeout: 12_000,
             greetingTimeout: 12_000,
             socketTimeout: 20_000,
         });
         await transporter.sendMail({
-            from: `"${fromName.replace(/"/g, '')}" <${fromAddress}>`,
+            from: `"${mail.fromName.replace(/"/g, '')}" <${mail.fromAddress}>`,
             to,
             subject,
             html,

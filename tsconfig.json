@@ -28,6 +28,7 @@
     ".aistudio",
     ".vfxstudio",
     "runtime",
-    "storage"
+    "storage",
+    "vfx-dom"
   ]
 }

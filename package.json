@@ -5,6 +5,9 @@
   "description": "VFX PANEL - Pterodactyl-compatible Node.js + Python panel by SOURAJITVFX (VFX STUDIO)",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
