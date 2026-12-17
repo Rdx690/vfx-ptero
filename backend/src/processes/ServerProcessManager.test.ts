@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { computeDirectorySizeAsync, createYarnCompatibilityShimSource, formatVfxConsoleLine } from './ServerProcessManager';
+import { computeDirectorySizeAsync, createYarnCompatibilityShimSource, formatVfxConsoleLine, signalProcessTree } from './ServerProcessManager';
 
 test('computeDirectorySizeAsync sums nested files cleanly and handles missing directories', async () => {
     assert.equal(await computeDirectorySizeAsync(path.join(os.tmpdir(), 'definitely-missing-dir-xyz')), 0);
@@ -24,6 +24,65 @@ test('computeDirectorySizeAsync sums nested files cleanly and handles missing di
 test('formatVfxConsoleLine keeps application messages clean for frontend terminal styling', () => {
     const message = 'Server marked as running!';
     assert.equal(formatVfxConsoleLine(message), message);
+});
+
+test('signalProcessTree kills nested custom-script processes in a detached process group', async (t) => {
+    if (process.platform !== 'linux') {
+        t.skip('process-group regression test requires Linux');
+        return;
+    }
+
+    const parent = spawn('/bin/sh', ['-c', 'sleep 30 & echo $!; wait'], {
+        detached: true,
+        stdio: ['ignore', 'pipe', 'ignore'],
+    });
+
+    try {
+        const grandchildPid = await new Promise<number>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Timed out waiting for nested process PID.')), 3000);
+            parent.stdout!.on('data', (chunk: Buffer) => {
+                const pid = Number(chunk.toString().trim().split(/\s+/).pop());
+                if (!Number.isInteger(pid) || pid <= 0) return;
+                clearTimeout(timeout);
+                resolve(pid);
+            });
+            parent.once('error', (error) => {
+                clearTimeout(timeout);
+                reject(error);
+            });
+        });
+
+        const parentClosed = new Promise<void>((resolve) => parent.once('close', () => resolve()));
+        assert.equal(signalProcessTree(parent, 'SIGKILL'), true);
+        let closeTimeout: NodeJS.Timeout | undefined;
+        try {
+            await Promise.race([
+                parentClosed,
+                new Promise<never>((_resolve, reject) => {
+                    closeTimeout = setTimeout(() => reject(new Error('Parent process did not exit.')), 3000);
+                }),
+            ]);
+        } finally {
+            if (closeTimeout) clearTimeout(closeTimeout);
+        }
+
+        const isAlive = (pid: number): boolean => {
+            try {
+                const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+                const state = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/)[0];
+                return state !== 'Z';
+            } catch {
+                return false;
+            }
+        };
+        const deadline = Date.now() + 3000;
+        while (isAlive(grandchildPid) && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        assert.equal(isAlive(grandchildPid), false, 'nested process should also be terminated');
+    } finally {
+        signalProcessTree(parent, 'SIGKILL');
+    }
 });
 
 test('Yarn compatibility shim retries ERESOLVE and strips Yarn-only install flags', () => {

@@ -53,6 +53,24 @@ export function formatVfxConsoleLine(message: string): string {
     return message;
 }
 
+/** Signal the complete detached process group so npm/shell-launched app children are stopped too. */
+export function signalProcessTree(child: ChildProcess, signal: NodeJS.Signals): boolean {
+    if (process.platform !== 'win32' && child.pid) {
+        try {
+            process.kill(-child.pid, signal);
+            return true;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'ESRCH') return false;
+        }
+    }
+
+    try {
+        return child.kill(signal);
+    } catch {
+        return false;
+    }
+}
+
 export async function computeDirectorySizeAsync(dirPath: string): Promise<number> {
     try {
         await fs.promises.access(dirPath);
@@ -591,7 +609,7 @@ class ServerProcessManager {
                 break;
             case 'restart':
                 await this.stopServer(serverId, false);
-                await this.waitForOffline(server.uuid, 16000);
+                await this.waitForOffline(server.uuid, 26000);
                 await this.startServer(serverId);
                 break;
         }
@@ -602,6 +620,9 @@ class ServerProcessManager {
         while (Date.now() - start < timeoutMs) {
             if (this.getState(uuid) === 'offline') return;
             await new Promise((r) => setTimeout(r, 250));
+        }
+        if (this.getState(uuid) !== 'offline') {
+            throw new Error('Server did not stop in time; restart cancelled to avoid running duplicate processes.');
         }
     }
 
@@ -750,6 +771,7 @@ class ServerProcessManager {
 
         const child = spawn(executable, launchArgs, {
             cwd: serverDir,
+            detached: process.platform !== 'win32',
             stdio: ['pipe', 'pipe', 'pipe'],
             env: {
                 ...envMap,
@@ -889,12 +911,15 @@ class ServerProcessManager {
             return;
         }
 
+        const child = managed.process;
         managed.stopRequested = true;
         managed.state = 'stopping';
         this.emit(server.uuid, 'status', 'stopping');
 
         if (forceKill) {
-            managed.process.kill('SIGKILL');
+            if (managed.stopTimer) clearTimeout(managed.stopTimer);
+            managed.stopTimer = null;
+            signalProcessTree(child, 'SIGKILL');
             return;
         }
 
@@ -912,11 +937,11 @@ class ServerProcessManager {
                 'Sending SIGTERM to application for graceful shutdown...',
                 'daemon message'
             );
-            managed.process.kill('SIGTERM');
+            signalProcessTree(child, 'SIGTERM');
             managed.stopTimer = setTimeout(() => {
-                if (managed.process) {
+                if (managed.process === child) {
                     this.appendLog(server.uuid, managed, 'Application did not exit after SIGTERM; sending SIGKILL...', 'daemon message');
-                    managed.process.kill('SIGKILL');
+                    signalProcessTree(child, 'SIGKILL');
                 }
             }, 10_000);
             return;
@@ -933,12 +958,13 @@ class ServerProcessManager {
 
         if (managed.stopTimer) clearTimeout(managed.stopTimer);
         managed.stopTimer = setTimeout(() => {
-            if (managed.process) {
+            if (managed.process === child) {
                 this.appendLog(server.uuid, managed, 'Graceful stop timed out; sending SIGTERM...', 'daemon message');
-                managed.process.kill('SIGTERM');
-                setTimeout(() => {
-                    if (managed.process) {
-                        managed.process.kill('SIGKILL');
+                signalProcessTree(child, 'SIGTERM');
+                managed.stopTimer = setTimeout(() => {
+                    if (managed.process === child) {
+                        this.appendLog(server.uuid, managed, 'Application did not exit after SIGTERM; sending SIGKILL...', 'daemon message');
+                        signalProcessTree(child, 'SIGKILL');
                     }
                 }, 5000);
             }
