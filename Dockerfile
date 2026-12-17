@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates \
+    && apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates curl xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
