@@ -176,7 +176,9 @@ else if (['start', 'test', 'build', 'dev'].includes(filtered[0])) npmArgs = ['ru
 else npmArgs = filtered;
 const npmBinary = process.env.NPM_BINARY || 'npm';
 const runNpm = (commandArgs) => {
-  const result = spawnSync(npmBinary, commandArgs, { encoding: 'utf8', env: process.env, maxBuffer: 10 * 1024 * 1024 });
+  const childEnv = { ...process.env };
+  if (['install', 'ci', 'update'].includes(commandArgs[0])) childEnv.npm_config_legacy_peer_deps = 'true';
+  const result = spawnSync(npmBinary, commandArgs, { encoding: 'utf8', env: childEnv, maxBuffer: 10 * 1024 * 1024 });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   return { result, output: (result.stdout || '') + '\\n' + (result.stderr || '') };
@@ -184,7 +186,7 @@ const runNpm = (commandArgs) => {
 let outcome = runNpm(npmArgs);
 if (outcome.result.error) { console.error(outcome.result.error.message); process.exit(127); }
 if (outcome.result.status !== 0 && !npmArgs.includes('--legacy-peer-deps') && /ERESOLVE|unable to resolve dependency tree/i.test(outcome.output)) {
-  console.warn('Peer dependency conflict detected; retrying Yarn command with --legacy-peer-deps.');
+  console.warn('Peer dependency conflict detected; retrying npm with --legacy-peer-deps.');
   outcome = runNpm([...npmArgs, '--legacy-peer-deps']);
 }
 if (outcome.result.error) { console.error(outcome.result.error.message); process.exit(127); }
