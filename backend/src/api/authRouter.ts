@@ -72,7 +72,11 @@ async function getAuthSiteSettings(): Promise<{ siteName: string; registrationEn
     ]);
     return {
         siteName: map['settings:app:name'] || config.appName,
-        registrationEnabled: String(map['settings:auth:registration_enabled'] ?? '1').trim() !== '0',
+        registrationEnabled: process.env.REGISTRATION_ENABLED === '0'
+            ? false
+            : process.env.REGISTRATION_ENABLED === '1'
+              ? true
+              : String(map['settings:auth:registration_enabled'] ?? '1').trim() !== '0',
         googleEnabled: map[ECO_KEYS.googleEnabled] === '1' && Boolean(map[ECO_KEYS.googleId]) && Boolean(map[ECO_KEYS.googleSecret]),
     };
 }

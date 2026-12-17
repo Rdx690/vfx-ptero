@@ -18,7 +18,11 @@ async function googleConfig() {
         enabled: s[ECO_KEYS.googleEnabled] === '1' && Boolean(s[ECO_KEYS.googleId]) && Boolean(s[ECO_KEYS.googleSecret]),
         id: s[ECO_KEYS.googleId] || '',
         secret: s[ECO_KEYS.googleSecret] || '',
-        registration: String(s['settings:auth:registration_enabled'] ?? '1') !== '0',
+        registration: process.env.REGISTRATION_ENABLED === '0'
+            ? false
+            : process.env.REGISTRATION_ENABLED === '1'
+              ? true
+              : String(s['settings:auth:registration_enabled'] ?? '1') !== '0',
     };
 }
 

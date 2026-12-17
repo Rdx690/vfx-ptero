@@ -22,6 +22,7 @@ RUN chmod 755 /usr/local/bin/vfx-panel-entrypoint
 
 ENV NODE_ENV=production \
     DB_CONNECTION=sqlite \
+    REGISTRATION_ENABLED=0 \
     ALLOW_SQLITE_DEV_FALLBACK=false \
     SQLITE_PATH=/app/storage/database.sqlite \
     STORAGE_DIR=/app/storage \

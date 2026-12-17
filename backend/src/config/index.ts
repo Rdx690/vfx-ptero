@@ -56,12 +56,16 @@ function loadOrGenerateSecrets(): PersistedSecrets {
 }
 
 const secrets = loadOrGenerateSecrets();
+const railwayPublicDomain = String(process.env.RAILWAY_PUBLIC_DOMAIN || '').trim();
+const defaultAppUrl = railwayPublicDomain
+    ? `https://${railwayPublicDomain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`
+    : `http://localhost:${process.env.PORT || 3000}`;
 
 export const config = {
     rootDir: ROOT_DIR,
     appName: process.env.APP_NAME || 'VFX PANEL',
     appVersion: process.env.APP_VERSION || '1.16.0',
-    appUrl: (process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, ''),
+    appUrl: (process.env.APP_URL || defaultAppUrl).replace(/\/+$/, ''),
     port: Number(process.env.PORT || 3000),
     nodeEnv: process.env.NODE_ENV || 'development',
     appKey: secrets.appKey,
