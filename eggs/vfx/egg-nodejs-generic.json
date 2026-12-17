@@ -7,16 +7,12 @@
   "exported_at": "2026-12-15T07:13:27+00:00",
   "name": "Node.js Generic (VFX)",
   "author": "parker@parkervcp.com",
-  "description": "VFX PANEL generic Node.js egg (fixed).\r\n\r\nClones an optional Git repo, installs npm packages and runs MAIN_FILE with node (or tsx for .ts files). Leave the Git address empty to upload files yourself.",
+  "description": "VFX Node.js runtime with Git, cURL and FFmpeg preinstalled. GitHub clone support; use the VFX Universal runtime image options.",
   "features": null,
   "docker_images": {
-    "Nodejs 25": "ghcr.io/ptero-eggs/yolks:nodejs_25",
-    "Nodejs 24": "ghcr.io/ptero-eggs/yolks:nodejs_24",
-    "Nodejs 22": "ghcr.io/ptero-eggs/yolks:nodejs_22",
-    "Nodejs 20": "ghcr.io/ptero-eggs/yolks:nodejs_20",
-    "VFX Universal Node.js 20 (Git/cURL/FFmpeg)": "ghcr.io/rdx690/vfx-nodejs-runtime:20",
-    "VFX Universal Node.js 22 (Git/cURL/FFmpeg)": "ghcr.io/rdx690/vfx-nodejs-runtime:22",
-    "VFX Universal Node.js 24 (Git/cURL/FFmpeg)": "ghcr.io/rdx690/vfx-nodejs-runtime:24"
+    "VFX Node.js 22 (Git + FFmpeg)": "ghcr.io/rdx690/vfx-nodejs-runtime:22",
+    "VFX Node.js 24 (Git + FFmpeg)": "ghcr.io/rdx690/vfx-nodejs-runtime:24",
+    "VFX Node.js 20 (Git + FFmpeg)": "ghcr.io/rdx690/vfx-nodejs-runtime:20"
   },
   "file_denylist": [],
   "startup": "printf \"\\\\033[38;5;135m╦  ╦╔═╗═╗ ╦  ╔═╗╔═╗╔╗╔╔═╗╦  \\\\n\\\\033[38;5;171m╚╗╔╝╠╣ ╔╩╦╝  ╠═╝╠═╣║║║║╣ ║  \\\\n\\\\033[38;5;213m ╚╝ ╚  ╩ ╚═  ╩  ╩ ╩╝╚╝╚═╝╩═╝\\\\033[0m\\\\n\\\\033[38;5;141m by SOURAJITVFX • VFX STUDIO\\\\033[0m\\\\n\"; echo \"[VFX PANEL] Starting Node.js application...\"; if [[ -d .git ]] && [[ \"{{AUTO_UPDATE}}\" == \"1\" ]]; then git pull; fi; if [[ ! -z \"${NODE_PACKAGES}\" ]]; then /usr/local/bin/npm install --no-audit --no-fund ${NODE_PACKAGES}; fi; if [[ ! -z \"${UNNODE_PACKAGES}\" ]]; then /usr/local/bin/npm uninstall --no-audit --no-fund ${UNNODE_PACKAGES}; fi; if [ -f /home/container/package.json ]; then (/usr/local/bin/npm install --no-audit --no-fund || /usr/local/bin/npm install --no-audit --no-fund --legacy-peer-deps); fi; if [[ ! -f \"/home/container/${MAIN_FILE}\" ]]; then echo \"[VFX PANEL] ERROR: ${MAIN_FILE} was not found in /home/container. Upload your files or fix the Main file variable.\"; exit 1; fi; if [[ \"${MAIN_FILE}\" == *.ts ]]; then /usr/local/bin/npx --yes tsx ${NODE_ARGS} \"/home/container/${MAIN_FILE}\"; else /usr/local/bin/node ${NODE_ARGS} \"/home/container/${MAIN_FILE}\"; fi",
